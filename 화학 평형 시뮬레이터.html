@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>당근 평형 교육 시뮬레이터 (A ⇌ B)</title>
+    <!-- Google Fonts: Inter & Pretendard CDN for design spec -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* CSS STYLES */
+        body {
+            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", Roboto, sans-serif;
+            background-color: #f7f8f9; /* Seed gray-100 canvas */
+            color: #1a1c20; /* Seed gray-1000 primary text */
+            padding: 0;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        /* App Layout Container (Designed centered & elegant like a premium dashboard webapp) */
+        .app-container {
+            max-width: 768px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            min-height: 100vh;
+            box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Karrot Top App Bar Nav Header */
+        .app-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background-color: #ffffff;
+            border-bottom: 1px solid #dcdee3; /* Seed gray-400 hairline */
+            padding: 0 16px;
+            height: 56px;
+        }
+
+        .app-bar-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 100%;
+        }
+
+        .back-arrow, .home-icon {
+            font-size: 20px;
+            cursor: pointer;
+            color: #868b94;
+            user-select: none;
+        }
+
+        .app-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1a1c20;
+            margin: 0;
+        }
+
+        /* Main content workspace */
+        .main-layout {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background-color: #f7f8f9;
+        }
+
+        /* Cards & Containers matching Seed specs */
+        .card {
+            background-color: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.08); /* stroke-neutral-subtle */
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.04);
+        }
+
+        .card h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1a1c20;
+            margin-bottom: 8px;
+        }
+
+        .section-desc {
+            font-size: 12px;
+            color: #868b94;
+            margin-bottom: 12px;
+        }
+
+        /* Drag and Drop File Upload Area */
+        .drop-zone {
+            border: 2px dashed #ff6600; /* Karrot orange dashed border */
+            background-color: #fff2ec; /* Brand weak tint */
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .drop-zone.dragover {
+            background-color: #ffb999;
+            border-color: #e14d00;
+        }
+
+        .drop-zone-text {
+            font-size: 13px;
+            font-weight: 600;
+            color: #ff6600;
+            margin: 0;
+        }
+
+        .drop-zone-subtext {
+            font-size: 11px;
+            color: #868b94;
+            margin: 4px 0 0 0;
+        }
+
+        /* Mission Board Card styling */
+        .mission-card {
+            background-color: #fff2ec; /* Brand weak tint */
+            border: 1px solid rgba(255, 102, 0, 0.15);
+        }
+
+        .mission-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .chip-badge {
+            background-color: #ff6600;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 9999px;
+        }
+
+        .mission-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #ff6600;
+            margin: 0;
+        }
+
+        .mission-description {
+            font-size: 13px;
+            color: #555d6d;
+            margin: 0;
+        }
+
+        .success-badge {
+            margin-top: 12px;
+            background-color: #079171;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            animation: popIn 0.3s ease-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Gauge visual representation */
+        .gauge-card {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gauge-container {
+            position: relative;
+            padding: 24px 0 12px 0;
+            margin-top: 12px;
+        }
+
+        .gauge-track {
+            position: relative;
+            height: 12px;
+            background: linear-gradient(to right, #0ea5e9, #8b5cf6, #ef4444);
+            border-radius: 6px;
+        }
+
+        .gauge-pointer {
+            position: absolute;
+            top: -8px;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 28px;
+            border-radius: 2px;
+            transition: left 0.1s ease-out;
+        }
+
+        .pointer-k {
+            background-color: #1a1c20;
+            z-index: 10;
+        }
+
+        .pointer-k::after {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: -4px;
+            width: 12px;
+            height: 6px;
+            background-color: #1a1c20;
+            border-radius: 2px;
+        }
+
+        .pointer-q {
+            background-color: #ff6600;
+            z-index: 9;
+        }
+
+        .pointer-q::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: -4px;
+            width: 12px;
+            height: 6px;
+            background-color: #ff6600;
+            border-radius: 2px;
+        }
+
+        .pointer-label {
+            position: absolute;
+            white-space: nowrap;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 4px;
+            border-radius: 4px;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0px 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .pointer-k .pointer-label {
+            background-color: #1a1c20;
+            color: #ffffff;
+        }
+
+        .pointer-q .pointer-label {
+            background-color: #ff6600;
+            color: #ffffff;
+            top: 26px;
+        }
+
+        .gauge-axis {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #868b94;
+            margin-top: 20px;
+        }
+
+        /* Two Column Layout Grid */
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        @media (min-width: 600px) {
+            .workspace-grid {
+                grid-template-columns: 1.1fr 0.9fr;
+            }
+        }
+
+        .control-card {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .control-group {
+            background-color: #f7f8f9;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #dcdee3;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555d6d;
+            margin-bottom: 8px;
+        }
+
+        .slider-value {
+            color: #ff6600;
+            font-weight: 700;
+        }
+
+        /* Sliders stylized with carrot colors */
+        input[type="range"] {
+            width: 100%;
+            accent-color: #ff6600;
+            height: 6px;
+            background-color: #dcdee3;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .temp-indicator-text {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #555d6d;
+            text-align: center;
+        }
+
+        /* Actions Grid buttons styled to match Karrot specifications */
+        .action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        button {
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            height: 44px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: none;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: #ff6600;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background-color: #e14d00;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: #1a1c20;
+            border: 1px solid #dcdee3;
+        }
+
+        .btn-outline:hover {
+            background-color: #f7f8f9;
+        }
+
+        /* Beaker Panel Styling */
+        .visual-and-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .beaker-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .beaker-outer {
+            position: relative;
+            width: 130px;
+            height: 160px;
+            border: 4px solid #868b94;
+            border-top: none;
+            border-radius: 0 0 16px 16px;
+            margin: 12px 0;
+            overflow: hidden;
+            background-color: rgba(255,255,255,0.2);
+        }
+
+        .beaker-outer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -5px;
+            width: 140px;
+            height: 6px;
+            background-color: #868b94;
+            border-radius: 3px;
+        }
+
+        .beaker-liquid {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60%;
+            background-color: #0ea5e9;
+            transition: background-color 0.2s ease, height 0.4s ease;
+            border-top: 3px solid rgba(255,255,255,0.4);
+        }
+
+        .markers {
+            position: absolute;
+            right: 8px;
+            top: 10px;
+            bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-size: 9px;
+            color: rgba(0,0,0,0.3);
+            font-weight: 700;
+            pointer-events: none;
+        }
+
+        .beaker-footer {
+            font-size: 12px;
+            color: #555d6d;
+        }
+
+        .color-text-bold {
+            font-weight: 700;
+        }
+
+        /* Stats metrics table */
+        .stats-card {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 6px 0;
+            border-bottom: 1px solid #dcdee3;
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .highlight-row {
+            background-color: #fff2ec;
+            font-weight: 700;
+            padding: 6px 8px;
+            border-radius: 4px;
+            border-bottom: none;
+        }
+
+        .stat-name {
+            color: #555d6d;
+        }
+
+        .stat-number {
+            font-family: "SF Mono", monospace;
+            font-weight: 700;
+        }
+
+        .text-blue { color: #0ea5e9; }
+        .text-red { color: #ef4444; }
+        .text-carrot { color: #ff6600; }
+
+        .simulation-badge {
+            text-align: center;
+            background-color: #f3f4f5;
+            color: #868b94;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px;
+            border-radius: 4px;
+        }
+
+        .sim-running {
+            background-color: #fff2ec;
+            color: #ff6600;
+        }
+
+        .sim-equilibrium {
+            background-color: rgba(7, 145, 113, 0.1);
+            color: #079171;
+        }
+
+        /* Charts Wrapper */
+        .chart-card {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 220px;
+            width: 100%;
+        }
+
+        /* Micro-animations and Bubbles */
+        .bubbles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .bubble {
+            position: absolute;
+            bottom: -10px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: floatUp 3s infinite linear;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.8); opacity: 0; }
+            20% { opacity: 0.7; }
+            80% { opacity: 0.7; }
+            100% { transform: translateY(-120px) scale(1.2); opacity: 0; }
+        }
+
+        /* Footer Guide Columns */
+        .guide-columns {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 8px;
+        }
+
+        @media (min-width: 600px) {
+            .guide-columns {
+                grid-template-columns: 1fr 1fr;
+                display: grid;
+            }
+        }
+
+        .guide-item h4 {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1a1c20;
+            margin-bottom: 4px;
+        }
+
+        .guide-item p {
+            font-size: 12px;
+            color: #555d6d;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Karrot App Bar Header -->
+        <header class="app-bar">
+            <div class="app-bar-content">
+                <span class="back-arrow">←</span>
+                <h1 class="app-title">온도와 화학 평형 미션</h1>
+                <span class="home-icon">🏠</span>
+            </div>
+        </header>
+
+        <main class="main-layout">
+            
+            <!-- File Drag and Drop zone -->
+            <div class="drop-zone" id="dropZone">
+                <p class="drop-zone-text">📂 파일을 여기에 드래그하여 업로드하세요</p>
+                <p class="drop-zone-subtext">초기 설정용 텍스트 또는 JSON 파일 지원</p>
+            </div>
+
+            <!-- Mission Board Panel -->
+            <section class="card mission-card">
+                <div class="mission-header">
+                    <span class="chip-badge">오늘의 미션</span>
+                    <h2 class="mission-title">액체 색상을 완벽한 보라색으로 맞춰라!</h2>
+                </div>
+                <p class="mission-description">
+                    반응식: <strong>A(청색) + 열 ⇌ B(적색)</strong>은 대표적인 <strong>흡열 반응</strong>입니다. <br>
+                    온도를 적절히 조절하여 평형 상수 K를 조절하고, 현재 반응 지수 Q를 목표치 <strong>K = 4.0</strong>으로 맞춰 3초 동안 유지해 보세요.
+                </p>
+                <div id="missionSuccessBadge" class="success-badge hidden">
+                    🎉 미션 완료! 온도 변화에 따른 동적 평형 상수를 이해하셨습니다!
+                </div>
+            </section>
+
+            <!-- Q vs K Real-time Gauge Visualization -->
+            <section class="card gauge-card">
+                <h3>실시간 반응 지수(Q) vs 평형 상수(K) 게이지</h3>
+                <p class="section-desc">온도가 올라가면 평형 상수 K가 증가합니다. 반응 지수 Q가 K를 쫓아가는 과정을 관찰하세요.</p>
+                
+                <div class="gauge-container">
+                    <div class="gauge-track">
+                        <div class="gauge-pointer pointer-k" id="pointerK">
+                            <span class="pointer-label">평형상수 K</span>
+                        </div>
+                        <div class="gauge-pointer pointer-q" id="pointerQ">
+                            <span class="pointer-label">반응지수 Q</span>
+                        </div>
+                    </div>
+                    <div class="gauge-axis">
+                        <span>0.0 (순수 A)</span>
+                        <span>2.0</span>
+                        <span>4.0 (목표)</span>
+                        <span>6.0</span>
+                        <span>8.0+ (순수 B)</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Two Column Interactive Workspace -->
+            <div class="workspace-grid">
+                <!-- Left Control Card -->
+                <section class="card control-card">
+                    <h3>온도 조절 제어기</h3>
+                    
+                    <!-- Temperature Control Slider -->
+                    <div class="control-group">
+                        <div class="slider-header">
+                            <span class="slider-label">계의 온도 (Temperature)</span>
+                            <span class="slider-value" id="tempValue">25.0°C</span>
+                        </div>
+                        <div class="temp-slider-container">
+                            <input type="range" id="tempSlider" min="0" max="200" step="1.0" value="25.0">
+                        </div>
+                        <div class="temp-indicator-text">
+                            현재 평형 상수 <strong class="text-carrot">K = <span id="currentK">0.82</span></strong>
+                        </div>
+                    </div>
+
+                    <!-- Speed & Controls -->
+                    <div class="control-group">
+                        <div class="slider-header">
+                            <span class="slider-label">반응 속도 계수</span>
+                            <span id="speedValue">1.0x</span>
+                        </div>
+                        <input type="range" id="speedSlider" min="0.2" max="2.0" step="0.1" value="1.0">
+                    </div>
+
+                    <!-- Action Control Grid -->
+                    <div class="action-grid">
+                        <button id="simToggleBtn" class="btn-primary">시뮬레이션 시작</button>
+                        <button id="simResetBtn" class="btn-outline">실험 초기화</button>
+                    </div>
+                </section>
+
+                <!-- Right Visual/Stats Card -->
+                <div class="visual-and-stats">
+                    <!-- Beaker Graphic -->
+                    <section class="card beaker-card">
+                        <h3>반응 비커 (미시적 관찰)</h3>
+                        <div class="beaker-outer">
+                            <div class="beaker-liquid" id="beakerLiquid">
+                                <div class="bubbles"></div>
+                            </div>
+                            <div class="markers">
+                                <span>- 8.0M</span>
+                                <span>- 6.0M</span>
+                                <span>- 4.0M</span>
+                                <span>- 2.0M</span>
+                            </div>
+                        </div>
+                        <div class="beaker-footer">
+                            용액 상태: <span id="colorNameText" class="color-text-bold">청색 용액</span>
+                        </div>
+                    </section>
+
+                    <!-- Realtime numerical stats -->
+                    <section class="card stats-card">
+                        <h3>정량 데이터</h3>
+                        <div class="stat-row">
+                            <span class="stat-name">[A] (청색 반응물 농도)</span>
+                            <span class="stat-number text-blue" id="statA">4.00 M</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-name">[B] (적색 생성물 농도)</span>
+                            <span class="stat-number text-red" id="statB">0.00 M</span>
+                        </div>
+                        <div class="stat-row highlight-row">
+                            <span class="stat-name">반응 지수 Q ([B]/[A])</span>
+                            <span class="stat-number text-carrot" id="statQ">0.00</span>
+                        </div>
+                        <div class="simulation-badge" id="simBadge">
+                            대기 중
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Bottom Line Chart -->
+            <section class="card chart-card">
+                <h3>시간에 따른 농도 변화 추이</h3>
+                <div class="chart-wrapper">
+                    <canvas id="concChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Karrot Footer Guide -->
+            <section class="card guide-card">
+                <h3>미니 화학 원리 도감</h3>
+                <div class="guide-columns">
+                    <div class="guide-item">
+                        <h4>🔥 흡열 반응과 르샤틀리에의 원리</h4>
+                        <p>열을 흡수하여 생성물 B가 되는 반응입니다. 온도를 높이면(열 공급), 계는 온도를 낮추기 위해 열을 소모하는 방향(정반응)으로 화학 평형을 이동시킵니다.</p>
+                    </div>
+                    <div class="guide-item">
+                        <h4>📈 온도와 평형 상수 K의 변화</h4>
+                        <p>초기 농도를 주입하는 것은 K 자체를 바꾸지 못하지만, 온도는 분자간 결합 강도 및 에너지 장벽에 영향을 미치므로 평형 상수 K 값을 결정적으로 바꾸는 열쇠입니다.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // SIMULATION JAVASCRIPT
+        function getKForTemperature(temp) {
+            return parseFloat((0.5 * Math.exp(0.017 * temp)).toFixed(2));
+        }
+
+        let temp = 25.0;            // Initial Temperature
+        let A_conc = 4.0;           // Substance A (Blue)
+        let B_conc = 0.0;           // Substance B (Red)
+        let K_val = getKForTemperature(temp);
+        let isRunning = false;
+        let simInterval = null;
+        let timeSecs = 0;
+
+        const targetK = 4.0;
+        let missionAccomplished = false;
+        let successTimer = 0;
+
+        const timeLabels = [];
+        const dataA = [];
+        const dataB = [];
+        const dataQ = [];
+
+        const tempSlider = document.getElementById('tempSlider');
+        const tempValueEl = document.getElementById('tempValue');
+        const currentKEl = document.getElementById('currentK');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValueEl = document.getElementById('speedValue');
+
+        const simToggleBtn = document.getElementById('simToggleBtn');
+        const simResetBtn = document.getElementById('simResetBtn');
+
+        const beakerLiquid = document.getElementById('beakerLiquid');
+        const colorNameText = document.getElementById('colorNameText');
+
+        const statAEl = document.getElementById('statA');
+        const statBEl = document.getElementById('statB');
+        const statQEl = document.getElementById('statQ');
+        const simBadge = document.getElementById('simBadge');
+        const missionSuccessBadge = document.getElementById('missionSuccessBadge');
+
+        const pointerK = document.getElementById('pointerK');
+        const pointerQ = document.getElementById('pointerQ');
+
+        const bubblesContainer = beakerLiquid.querySelector('.bubbles');
+        function generateBubbles() {
+            bubblesContainer.innerHTML = '';
+            const num = 12;
+            for (let i = 0; i < num; i++) {
+                const bubble = document.createElement('div');
+                bubble.classList.add('bubble');
+                bubble.style.left = `${Math.random() * 100}%`;
+                bubble.style.width = `${3 + Math.random() * 6}px`;
+                bubble.style.height = bubble.style.width;
+                bubble.style.animationDelay = `${Math.random() * 3}s`;
+                bubble.style.animationDuration = `${2 + Math.random() * 3}s`;
+                bubblesContainer.appendChild(bubble);
+            }
+        }
+        generateBubbles();
+
+        const ctx = document.getElementById('concChart').getContext('2d');
+        const concChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [
+                    {
+                        label: '[A] (청색 반응물)',
+                        borderColor: '#0ea5e9',
+                        backgroundColor: 'rgba(14, 165, 233, 0.05)',
+                        data: dataA,
+                        fill: false,
+                        tension: 0.2,
+                        borderWidth: 2
+                    },
+                    {
+                        label: '[B] (적색 생성물)',
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                        data: dataB,
+                        fill: false,
+                        tension: 0.2,
+                        borderWidth: 2
+                    },
+                    {
+                        label: '반응지수 Q',
+                        borderColor: '#ff6600',
+                        backgroundColor: 'rgba(255, 102, 0, 0.05)',
+                        data: dataQ,
+                        borderDash: [4, 4],
+                        fill: false,
+                        tension: 0.2,
+                        borderWidth: 1.5,
+                        yAxisID: 'yQ'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        title: { display: true, text: '시간 (초)', color: '#868b94', font: { size: 10 } },
+                        grid: { color: 'rgba(0,0,0,0.04)' },
+                        ticks: { color: '#868b94', font: { size: 10 } }
+                    },
+                    y: {
+                        title: { display: true, text: '농도 (M)', color: '#868b94', font: { size: 10 } },
+                        min: 0,
+                        max: 6,
+                        grid: { color: 'rgba(0,0,0,0.04)' },
+                        ticks: { color: '#868b94', font: { size: 10 } }
+                    },
+                    yQ: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: { display: true, text: 'Q Scale', color: '#ff6600', font: { size: 10 } },
+                        min: 0,
+                        max: 10,
+                        grid: { drawOnChartArea: false },
+                        ticks: { color: '#ff6600', font: { size: 10 } }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        labels: { color: '#1a1c20', font: { family: 'Pretendard Variable', size: 11 } }
+                    }
+                }
+            }
+        });
+
+        function updateGauge() {
+            const maxScale = 8.0;
+            const pctK = Math.min(100, Math.max(0, (K_val / maxScale) * 100));
+            pointerK.style.left = `${pctK}%`;
+            pointerK.querySelector('.pointer-label').textContent = `K: ${K_val.toFixed(2)}`;
+
+            const Q_val = A_conc > 0 ? (B_conc / A_conc) : maxScale;
+            const pctQ = Math.min(100, Math.max(0, (Q_val / maxScale) * 100));
+            pointerQ.style.left = `${pctQ}%`;
+            pointerQ.querySelector('.pointer-label').textContent = `Q: ${Q_val.toFixed(2)}`;
+        }
+
+        function updateBeakerVisuals() {
+            const total = A_conc + B_conc;
+            const ratioB = total > 0 ? (B_conc / total) : 0;
+
+            const r = Math.round(14 + (239 - 14) * ratioB);
+            const g = Math.round(165 + (68 - 165) * ratioB);
+            const b = Math.round(233 + (68 - 233) * ratioB);
+            
+            beakerLiquid.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+            
+            if (ratioB < 0.2) {
+                colorNameText.textContent = '선명한 파란색 (반응물 A 위주)';
+                colorNameText.style.color = '#0ea5e9';
+            } else if (ratioB < 0.4) {
+                colorNameText.textContent = '청보라색 (A가 우세함)';
+                colorNameText.style.color = '#8b5cf6';
+            } else if (ratioB < 0.6) {
+                colorNameText.textContent = '보라색 (완벽한 평형 색상)';
+                colorNameText.style.color = '#7c3aed';
+            } else if (ratioB < 0.8) {
+                colorNameText.textContent = '자주색 (생성물 B 우세)';
+                colorNameText.style.color = '#db2777';
+            } else {
+                colorNameText.textContent = '붉은색 (생성물 B 위주)';
+                colorNameText.style.color = '#ef4444';
+            }
+
+            const Q = A_conc > 0 ? (B_conc / A_conc) : 999;
+            const deviation = Math.abs(Q - K_val);
+            const bubbles = bubblesContainer.querySelectorAll('.bubble');
+            bubbles.forEach(bubble => {
+                if (deviation > 0.05 && isRunning) {
+                    bubble.style.display = 'block';
+                    bubble.style.animationDuration = `${1.2 + (1 / Math.max(0.1, deviation)) * 2}s`;
+                } else if (isRunning) {
+                    bubble.style.animationDuration = '5s';
+                } else {
+                    bubble.style.display = 'none';
+                }
+            });
+        }
+
+        function updateStatsPanel() {
+            statAEl.textContent = `${A_conc.toFixed(2)} M`;
+            statBEl.textContent = `${B_conc.toFixed(2)} M`;
+            
+            const Q = A_conc > 0 ? (B_conc / A_conc) : 999;
+            statQEl.textContent = A_conc > 0 ? Q.toFixed(2) : '∞';
+
+            if (!isRunning) {
+                simBadge.textContent = '실험 정지됨';
+                simBadge.className = 'simulation-badge';
+            } else {
+                const dev = Math.abs(Q - K_val);
+                if (dev < 0.05) {
+                    simBadge.textContent = '평형 도달 (Q ≈ K)';
+                    simBadge.className = 'simulation-badge sim-equilibrium';
+                } else {
+                    simBadge.textContent = Q < K_val ? '정반응 우세 (우측 이동)' : '역반응 우세 (좌측 이동)';
+                    simBadge.className = 'simulation-badge sim-running';
+                }
+            }
+        }
+
+        function runPhysicsStep() {
+            const simSpeed = parseFloat(speedSlider.value);
+            const k_f = (0.04 + 0.0006 * temp) * simSpeed;
+            const k_b = (k_f / K_val);
+
+            const r_f = k_f * A_conc;
+            const r_b = k_b * B_conc;
+
+            const dt = 0.1;
+            const dA = (-r_f + r_b) * dt;
+            const dB = (r_f - r_b) * dt;
+
+            A_conc += dA;
+            B_conc += dB;
+
+            if (A_conc < 0) A_conc = 0;
+            if (B_conc < 0) B_conc = 0;
+
+            timeSecs += dt;
+
+            timeLabels.push(timeSecs.toFixed(1));
+            dataA.push(parseFloat(A_conc.toFixed(2)));
+            dataB.push(parseFloat(B_conc.toFixed(2)));
+            dataQ.push(A_conc > 0 ? parseFloat((B_conc / A_conc).toFixed(2)) : 0);
+
+            if (timeLabels.length > 150) {
+                timeLabels.shift();
+                dataA.shift();
+                dataB.shift();
+                dataQ.shift();
+            }
+
+            concChart.update('none');
+            updateGauge();
+            updateBeakerVisuals();
+            updateStatsPanel();
+            checkMissionProgress(dt);
+        }
+
+        function checkMissionProgress(dt) {
+            if (missionAccomplished) return;
+
+            const Q = A_conc > 0 ? (B_conc / A_conc) : 999;
+            const diffQFromTarget = Math.abs(Q - targetK);
+            const diffKFromTarget = Math.abs(K_val - targetK);
+
+            if (diffKFromTarget < 0.2 && diffQFromTarget < 0.1) {
+                successTimer += dt;
+                if (successTimer >= 3.0) {
+                    missionAccomplished = true;
+                    missionSuccessBadge.classList.remove('hidden');
+                }
+            } else {
+                successTimer = 0;
+            }
+        }
+
+        function resetSim() {
+            clearInterval(simInterval);
+            isRunning = false;
+            simToggleBtn.textContent = '시뮬레이션 시작';
+            simToggleBtn.className = 'btn-primary';
+
+            temp = parseFloat(tempSlider.value);
+            K_val = getKForTemperature(temp);
+            currentKEl.textContent = K_val.toFixed(2);
+
+            A_conc = 4.0;
+            B_conc = 0.0;
+            timeSecs = 0;
+            successTimer = 0;
+            missionAccomplished = false;
+            missionSuccessBadge.classList.add('hidden');
+
+            timeLabels.length = 0;
+            dataA.length = 0;
+            dataB.length = 0;
+            dataQ.length = 0;
+
+            timeLabels.push("0.0");
+            dataA.push(A_conc);
+            dataB.push(B_conc);
+            dataQ.push(0.0);
+
+            concChart.update();
+            updateGauge();
+            updateBeakerVisuals();
+            updateStatsPanel();
+        }
+
+        function toggleSim() {
+            if (isRunning) {
+                clearInterval(simInterval);
+                isRunning = false;
+                simToggleBtn.textContent = '시뮬레이션 시작';
+                simToggleBtn.className = 'btn-primary';
+            } else {
+                isRunning = true;
+                simToggleBtn.textContent = '시뮬레이션 일시정지';
+                simToggleBtn.className = 'btn-outline';
+                simInterval = setInterval(runPhysicsStep, 100);
+            }
+            updateStatsPanel();
+            updateBeakerVisuals();
+        }
+
+        tempSlider.addEventListener('input', (e) => {
+            temp = parseFloat(e.target.value);
+            tempValueEl.textContent = `${temp.toFixed(1)}°C`;
+            K_val = getKForTemperature(temp);
+            currentKEl.textContent = K_val.toFixed(2);
+            
+            updateGauge();
+            if (!isRunning) {
+                updateStatsPanel();
+                updateBeakerVisuals();
+            }
+        });
+
+        speedSlider.addEventListener('input', (e) => {
+            speedValueEl.textContent = `${parseFloat(e.target.value).toFixed(1)}x`;
+        });
+
+        simToggleBtn.addEventListener('click', toggleSim);
+        simResetBtn.addEventListener('click', resetSim);
+
+        // DRAG AND DROP HANDLERS
+        const dropZone = document.getElementById('dropZone');
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+
+            const file = e.dataTransfer.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = JSON.parse(evt.target.result);
+                    
+                    // Parse parameters from JSON file
+                    if (data.temp !== undefined) {
+                        tempSlider.value = data.temp;
+                        temp = data.temp;
+                        tempValueEl.textContent = `${temp.toFixed(1)}°C`;
+                    }
+                    if (data.initialA !== undefined) {
+                        A_conc = parseFloat(data.initialA);
+                    }
+                    if (data.initialB !== undefined) {
+                        B_conc = parseFloat(data.initialB);
+                    }
+                    
+                    // Trigger config update
+                    K_val = getKForTemperature(temp);
+                    currentKEl.textContent = K_val.toFixed(2);
+                    
+                    // Set simulation dataset
+                    timeSecs = 0;
+                    timeLabels.length = 0;
+                    dataA.length = 0;
+                    dataB.length = 0;
+                    dataQ.length = 0;
+                    
+                    timeLabels.push("0.0");
+                    dataA.push(A_conc);
+                    dataB.push(B_conc);
+                    dataQ.push(A_conc > 0 ? B_conc / A_conc : 0);
+
+                    concChart.update();
+                    updateGauge();
+                    updateBeakerVisuals();
+                    updateStatsPanel();
+
+                    alert(`설정 파일 업로드 완료!\n온도: ${temp}°C\n초기 [A]: ${A_conc}M, [B]: ${B_conc}M`);
+                } catch (err) {
+                    // Try parsing as simple text "temp,initialA,initialB"
+                    const lines = evt.target.result.split(',');
+                    if (lines.length >= 3) {
+                        const fileTemp = parseFloat(lines[0]);
+                        const fileA = parseFloat(lines[1]);
+                        const fileB = parseFloat(lines[2]);
+                        
+                        if (!isNaN(fileTemp) && !isNaN(fileA) && !isNaN(fileB)) {
+                            tempSlider.value = fileTemp;
+                            temp = fileTemp;
+                            tempValueEl.textContent = `${temp.toFixed(1)}°C`;
+                            A_conc = fileA;
+                            B_conc = fileB;
+                            
+                            K_val = getKForTemperature(temp);
+                            currentKEl.textContent = K_val.toFixed(2);
+                            
+                            timeSecs = 0;
+                            timeLabels.length = 0;
+                            dataA.length = 0;
+                            dataB.length = 0;
+                            dataQ.length = 0;
+                            
+                            timeLabels.push("0.0");
+                            dataA.push(A_conc);
+                            dataB.push(B_conc);
+                            dataQ.push(A_conc > 0 ? B_conc / A_conc : 0);
+
+                            concChart.update();
+                            updateGauge();
+                            updateBeakerVisuals();
+                            updateStatsPanel();
+
+                            alert(`텍스트 설정 업로드 완료!\n온도: ${temp}°C\n초기 [A]: ${A_conc}M, [B]: ${B_conc}M`);
+                            return;
+                        }
+                    }
+                    alert("파일 파싱 실패: 올바른 JSON 또는 쉼표(,) 구분 텍스트 형식이 아닙니다.");
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Click zone to upload also
+        dropZone.addEventListener('click', () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json,.txt';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    dropZone.dispatchEvent(new CustomEvent('drop-stub', { detail: evt.target.result }));
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        });
+
+        // Listen for internal stub event for click upload convenience
+        dropZone.addEventListener('drop-stub', (e) => {
+            try {
+                const data = JSON.parse(e.detail);
+                if (data.temp !== undefined) {
+                    tempSlider.value = data.temp;
+                    temp = data.temp;
+                    tempValueEl.textContent = `${temp.toFixed(1)}°C`;
+                }
+                if (data.initialA !== undefined) { A_conc = parseFloat(data.initialA); }
+                if (data.initialB !== undefined) { B_conc = parseFloat(data.initialB); }
+                K_val = getKForTemperature(temp);
+                currentKEl.textContent = K_val.toFixed(2);
+                resetSim();
+                alert("업로드 완료!");
+            } catch (err) {
+                const lines = e.detail.split(',');
+                if (lines.length >= 3) {
+                    temp = parseFloat(lines[0]);
+                    A_conc = parseFloat(lines[1]);
+                    B_conc = parseFloat(lines[2]);
+                    tempSlider.value = temp;
+                    tempValueEl.textContent = `${temp.toFixed(1)}°C`;
+                    K_val = getKForTemperature(temp);
+                    currentKEl.textContent = K_val.toFixed(2);
+                    resetSim();
+                    alert("업로드 완료!");
+                    return;
+                }
+                alert("파일 읽기 실패");
+            }
+        });
+
+        resetSim();
+    </script>
+</body>
+</html>
